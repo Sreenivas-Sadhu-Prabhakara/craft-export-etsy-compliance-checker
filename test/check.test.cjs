@@ -195,7 +195,7 @@ test("EUDR: leather, bamboo, cane and rattan are out of scope; wood ornaments ar
   assert.match(w[0].text, /2026-12-30/);
   assert.match(w[0].text, /supplier information pack \(not the statement itself\)/);
   assert.match(eu("wood", "mango", "ornament", { euBuyer: "small" })[0].text, /2027-06-30/);
-  assert.match(eu("wood", "mango", "seat")[0].text, /not settled/); // 9401 is not in this tool's EUDR list
+  assert.match(eu("wood", "mango", "lamp")[0].text, /not settled/); // 9405 is not in this tool's EUDR list
   assert.equal(eu("wood", "mango", "ornament", { dest: "US" }).length, 0);
 });
 
@@ -364,4 +364,77 @@ test("US plant and animal materials bring the Lacey Act and wildlife declaration
 test("another destination says the tool holds no rules for it", () => {
   const r = run({ dest: "OTHER", destName: "Australia" });
   assert.match(texts(r), /no import rules for Australia/);
+});
+
+/* ---- Reviewer, 29 Dec 2026: each test below failed before its fix ---- */
+test("EU: a rosewood item inside the 10 kg exemption needs no EU import permit and no CITES permit line", () => {
+  const eu = (kg) => run({ dest: "EU", euBuyer: "large", item: "seat", materials: [{ kind: "wood", name: "sheesham", woodKg: kg }] });
+  const r = eu("8.5");
+  assert.ok(!all(r).some((f) => /EU import permit/.test(f.text)));
+  assert.ok(!r.checklist.some((f) => /CITES export permit: apply/.test(f.text)));
+  const over = eu("12");
+  assert.ok(row(over).findings.some((f) => f.level === "docs" && /EU import permit/.test(f.text)));
+  assert.ok(over.checklist.some((f) => f.level === "docs" && /CITES export permit: apply/.test(f.text)));
+  assert.ok(row(eu("")).findings.some((f) => f.level === "check" && /EU import permit/.test(f.text))); // weight unknown: a check, not a permit demand
+});
+
+test("Dalbergia: the rule says species are not added together; differently named rows are still added, and the tool says why", () => {
+  assert.match(C.D.RULES.ann15.text, /different Dalbergia species are not added together/);
+  const r = run({ materials: [{ kind: "wood", name: "sheesham", woodKg: "6.1" }, { kind: "wood", name: "sonokeling", woodKg: "4.2" }] });
+  const f = row(r).findings.find((x) => /Dalbergia/.test(x.text));
+  assert.equal(f.level, "docs");
+  assert.equal(f.kg, "10.3");
+  assert.match(f.text, /different names.*compare each species' own total with 10 kg/);
+  const same = run({ materials: [{ kind: "wood", name: "Sheesham", woodKg: "6.1" }, { kind: "wood", name: "sheesham ", woodKg: "4.2" }] });
+  assert.doesNotMatch(row(same).findings.find((x) => /Dalbergia/.test(x.text)).text, /different names/);
+});
+
+test("Dalbergia: 0 kg is a typing slip and asks for the weight, never an exemption (trap 22)", () => {
+  const r = run({ materials: [{ kind: "wood", name: "sheesham", woodKg: "0" }] });
+  const f = row(r).findings.find((x) => /Dalbergia/.test(x.text));
+  assert.equal(f.level, "check");
+  assert.match(f.text, /Enter the wood weight/);
+});
+
+test("EUDR: paper articles (ex 48) to the EU are a check, not silence", () => {
+  const r = run({ origin: "PH", dest: "EU", euBuyer: "large", mode: "cargo", item: "ornament", materials: [{ kind: "paper", name: "papier mache" }] });
+  const e = r.checklist.filter((f) => /Deforestation/.test(f.text));
+  assert.equal(e.length, 1);
+  assert.equal(e[0].level, "check");
+  assert.match(e[0].text, /ex 48/);
+  assert.match(e[0].text, /recovered \(waste and scrap\) paper/);
+  assert.match(e[0].text, /2026-12-30/);
+  assert.notEqual(r.verdict.level, "noflag");
+});
+
+test("EUDR: wooden seats (ex 9401) are covered, per Delegated Regulation 2026/2102", () => {
+  const e = run({ dest: "EU", euBuyer: "large", item: "seat", materials: [{ kind: "wood", name: "mango" }] }).checklist.filter((f) => /Deforestation/.test(f.text));
+  assert.equal(e[0].level, "docs");
+  assert.match(e[0].text, /9401/);
+});
+
+test("HS: a silver ornament and a leather jewellery box get their real headings as candidates", () => {
+  const silver = run({ item: "ornament", hsCode: "7114.11", materials: [{ kind: "metal", name: "sterling silver" }] });
+  assert.deepEqual(silver.hs.candidates.map((c) => c.code), ["8306", "7114"]);
+  assert.match(silver.hs.candidates[1].text, /silversmiths' wares/);
+  assert.ok(silver.hs.findings.some((f) => f.level === "info" && /7114 is among the candidates/.test(f.text)));
+  const box = run({ item: "box", hsCode: "4202.92", materials: [{ kind: "leather", name: "goat" }] });
+  assert.ok(box.hs.candidates.some((c) => c.code === "4202"));
+  assert.ok(!box.hs.findings.some((f) => f.level === "check" && /4202 is not among/.test(f.text)));
+});
+
+test("listing: 'vegetable ivory' (tagua) is a check, not an Etsy stop", () => {
+  const r = run({ origin: "PH", channel: "etsy", mode: "post", item: "jewellery", materials: [{ kind: "veg", name: "tagua nut" }], listing: "Tagua nut earrings, hand-carved vegetable ivory" });
+  assert.ok(!r.claims.some((f) => f.level === "stop"));
+  assert.ok(r.claims.some((f) => f.level === "check" && /next to 'vegetable'/.test(f.text)));
+});
+
+test("capiz measured inside is reported as measured inside, against the outside-only minimum", () => {
+  const f = (size) => row(run({ origin: "PH", materials: [{ kind: "shell", name: "capiz", size, sizeBasis: "inside" }] })).findings.find((x) => /Capiz/.test(x.text));
+  assert.match(f("85").text, /85 mm \(measured inside; BFAR gives only an outside minimum\) meets/);
+  assert.equal(f("79.9").level, "stop");
+});
+
+test("an incomplete form points at the problems below the verdict", () => {
+  assert.match(run({ materials: [] }).verdict.text, /listed below/);
 });

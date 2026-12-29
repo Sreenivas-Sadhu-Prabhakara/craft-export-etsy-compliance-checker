@@ -98,7 +98,9 @@
       else if (sp.annotation === "#15") out.push(ctx.dalbergiaFinding);
       else if (sp.annotation === "#14") out.push(R("docs", "citesII", sp.taxon + " is in Appendix II.")), out.push(R("info", "ann14"));
       else out.push(R("docs", "citesII", sp.taxon + " is in Appendix II."));
-      if (ctx.dest === "EU" && sp.annotation !== "#7") out.push(R("docs", "euImport"));
+      // Annotation #15 covers the EU Annex B listing too: no import permit when the 10 kg exemption applies.
+      if (ctx.dest === "EU" && sp.annotation === "#15") { if (ctx.dalbergiaFinding.level !== "info") out.push(R(ctx.dalbergiaFinding.level, "euImport")); }
+      else if (ctx.dest === "EU" && sp.annotation !== "#7") out.push(R("docs", "euImport"));
     } else if (sp.appendix === "III") {
       out.push(R("docs", "citesIII", sp.taxon + " is in Appendix III."));
     } else if (sp.appendix === "D") {
@@ -165,9 +167,11 @@
   function sizeFinding(sp, row) {
     var basis = row.sizeBasis === "inside" && sp.minSize.inside ? "inside" : "outside";
     var min = sp.minSize[basis];
+    // Only an outside minimum exists: an inside size is never larger than the outside one, so it is compared as is.
+    var took = row.sizeBasis === "inside" && basis === "outside" ? "measured inside; BFAR gives only an outside minimum" : basis;
     if (row.sizeTenths == null) return F("check", sp.common + ": BFAR minimum " + sp.minSize.label + ". Enter the size of the smallest shell used.", "bfarSummary");
-    if (row.sizeTenths < min * 10) return F("stop", sp.common + ": smallest shell " + fmtTenths(row.sizeTenths) + " mm (" + basis + ") is below the BFAR minimum of " + min + " mm " + basis + ". " + RULE("phMinSize").text, "bfarSummary");
-    return F("info", sp.common + ": " + fmtTenths(row.sizeTenths) + " mm (" + basis + ") meets the BFAR minimum of " + min + " mm " + basis + ".", "bfarSummary");
+    if (row.sizeTenths < min * 10) return F("stop", sp.common + ": smallest shell " + fmtTenths(row.sizeTenths) + " mm (" + took + ") is below the BFAR minimum of " + min + " mm " + basis + ". " + RULE("phMinSize").text, "bfarSummary");
+    return F("info", sp.common + ": " + fmtTenths(row.sizeTenths) + " mm (" + took + ") meets the BFAR minimum of " + min + " mm " + basis + ".", "bfarSummary");
   }
   function fmtTenths(t) { return (t % 10 === 0) ? String(t / 10) : (Math.floor(t / 10) + "." + (t % 10)); }
   function fmtGrams(g) { var kg = Math.floor(g / 1000), r = g % 1000; return r ? kg + "." + String(r).padStart(3, "0").replace(/0+$/, "") : String(kg); }
@@ -176,11 +180,13 @@
   function dalbergia(rows) {
     var dal = rows.filter(function (r) { var m = findSpecies("wood", r.name); return r.kind === "wood" && m && m.sp.id === "dalbergia"; });
     if (!dal.length) return null;
-    if (dal.some(function (r) { return r.woodGrams == null; }))
+    if (dal.some(function (r) { return !r.woodGrams; })) // blank or 0: a rosewood row with no wood is a typing slip, not an exemption
       return F("check", "Dalbergia (rosewood / sheesham) is in Appendix II. " + RULE("ann15").text + " Enter the wood weight on every rosewood row to see whether the exemption can apply.", "eu1383");
     var g = dal.reduce(function (s, r) { return s + r.woodGrams; }, 0);
+    var names = dal.map(function (r) { return tokens(r.name).join(""); }).filter(function (n, i, a) { return a.indexOf(n) === i; });
+    var mixed = names.length > 1 ? " Your rows use different names. Weights of different Dalbergia species are not added together, but a trade name does not reliably say the species, so this tool adds every rosewood row. If the rows are botanically different species, compare each species' own total with 10 kg." : "";
     if (g <= 10000) return F("info", "Dalbergia (rosewood / sheesham): " + fmtGrams(g) + " kg of the wood in this shipment, within the 10 kg limit. " + RULE("ann15").text + " Keep the weighing record with the shipment; the exemption is for finished products only.", "eu1383", { kg: fmtGrams(g) });
-    return F("docs", "Dalbergia (rosewood / sheesham): " + fmtGrams(g) + " kg of the wood in this shipment, over the 10 kg limit of annotation #15. " + RULE("citesII").text, "eu1383", { kg: fmtGrams(g) });
+    return F("docs", "Dalbergia (rosewood / sheesham): " + fmtGrams(g) + " kg of the wood in this shipment, over the 10 kg limit of annotation #15. " + RULE("citesII").text + mixed, "eu1383", { kg: fmtGrams(g) });
   }
 
   function hsCheck(input, rows) {
@@ -205,14 +211,15 @@
     var main = rows[0], out = [];
     if (input.dest !== "EU" || !main) return out;
     if (D.EUDR_OUT_KINDS[main.kind]) return [F("info", "EU Deforestation Regulation: not covered — " + D.EUDR_OUT_KINDS[main.kind] + ". No supplier pack is needed for this item.", "eudrAnnex")];
-    if (main.kind !== "wood") return out;
-    var codes = hs.candidates.map(function (c) { return c.code; });
-    var inScope = codes.filter(function (c) { return D.EUDR[c] === "in"; });
-    if (!inScope.length) return [F("check", "EU Deforestation Regulation: whether wood goods under heading " + (codes.join(" / ") || "(none)") + " are covered is not settled in this tool's data. Ask your EU buyer.", "eudrAnnex")];
+    if (main.kind !== "wood" && main.kind !== "paper") return out;
     var big = D.DATES.eudrLarge.value, small = D.DATES.eudrSmall.value, start;
     var when = input.euBuyer === "large" ? (start = big, "from " + big + " (your EU buyer is a large or medium business)") :
       input.euBuyer === "small" ? (start = small, "from " + small + " if your EU buyer is a micro or small business, or from " + big + " if the product was already under the EU Timber Regulation — ask your buyer") :
       (start = big, "from " + big + " for large and medium EU buyers, " + small + " for most micro and small ones — set the buyer's size above");
+    if (main.kind === "paper") return [F("check", "EU Deforestation Regulation: " + D.EUDR_PAPER + ". This tool cannot tell what your paper is made of. If it is made from wood pulp it is covered " + when + ", and your EU buyer will ask you for a supplier information pack. Ask your paper supplier and your buyer.", "eudrAnnex")];
+    var codes = hs.candidates.map(function (c) { return c.code; });
+    var inScope = codes.filter(function (c) { return D.EUDR[c] === "in"; });
+    if (!inScope.length) return [F("check", "EU Deforestation Regulation: whether wood goods under heading " + (codes.join(" / ") || "(none)") + " are covered is not settled in this tool's data. Ask your EU buyer.", "eudrAnnex")];
     out.push(F("docs", "EU Deforestation Regulation covers wood goods under heading " + inScope.join(" / ") + ", " + when + ". Your EU buyer files the due diligence statement; you supply the facts. Prepare a supplier information pack (not the statement itself): species, quantity, country of production, location of the plots where the wood was grown, production dates, and your name and address.", "eudrAnnex"));
     if (input.leoDate && input.leoDate < start) out.push(F("info", "Your ship date " + input.leoDate + " is before " + start + "; your buyer may still ask for the pack.", "eudrDates"));
     out.push(F("info", "India and the Philippines are both on the EU's low-risk country list, which allows simplified checks; the information must still be collected.", "eudrRisk"));
@@ -316,7 +323,7 @@
     var v = validate(raw || {}), input = v.input;
     var out = { errors: v.errors, materials: [], hs: { candidates: [], findings: [] }, claims: [], checklist: [], counts: {}, weak: 0 };
     if (v.errors.length) {
-      out.verdict = { level: "incomplete", title: "Not checked yet", text: "Fix the " + v.errors.length + " problem" + (v.errors.length === 1 ? "" : "s") + " listed above. Nothing has been checked, so nothing is cleared." };
+      out.verdict = { level: "incomplete", title: "Not checked yet", text: "Fix the " + v.errors.length + " problem" + (v.errors.length === 1 ? "" : "s") + " listed below. Nothing has been checked, so nothing is cleared." };
       return out;
     }
     var rows = input.materials;

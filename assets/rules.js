@@ -81,7 +81,7 @@
     eudrAnnex: {
       title: "Commission Delegated Regulation (EU) 2026/2102 amending Annex I of the EU Deforestation Regulation (EU) 2023/1115",
       url: "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202602102",
-      read: "2026-12-22", status: "verified"
+      read: CHECKED, status: "verified"
     },
     eudrDates: {
       title: "EU Deforestation Regulation application dates (as amended by (EU) 2025/2650)",
@@ -206,7 +206,7 @@
     citesII: { src: "eu1383", text: "CITES Appendix II: a CITES export permit from your country's CITES Management Authority is needed before shipping, unless an annotation exempts this product." },
     citesIII: { src: "eu1383", text: "CITES Appendix III (listed by another country): your CITES authority issues a certificate of origin for the shipment." },
     euAnnexD: { src: "eu1383", text: "Not in the CITES lists. Listed in EU Annex D (Regulation (EC) 338/97): an EU buyer may need to file an import notification." },
-    ann15: { src: "eu1383", text: "Annotation #15 exempts finished products with up to 10 kg of wood of the listed species per shipment (and finished musical instruments). The weight is the total for the whole shipment." },
+    ann15: { src: "eu1383", text: "Annotation #15 exempts finished products with up to 10 kg of wood of the listed species per shipment (and finished musical instruments). What counts is the wood of that species in the items, not the gross weight; this tool adds it up across the whole shipment. Weights of different Dalbergia species are not added together." },
     ann7: { src: "eu1383", text: "Annotation #7: the CITES listing covers logs, wood-chips, powder and extracts only, so a finished carving is outside the CITES listing." },
     ann14: { src: "eu1383", text: "Annotation #14: the exemption for finished retail products does not apply to wood chips, beads, prayer beads and carvings — those need a CITES permit." },
     coralNote: { src: "eu1383", text: "Fossil coral, coral sand (fragments up to 2 mm) and some loose dead-coral fragments are outside the listing. Worked coral is not." },
@@ -280,6 +280,7 @@
     "7013": "Glassware of a kind used for table, kitchen, toilet, office, indoor decoration or similar purposes",
     "7018": "Glass beads … statuettes and other ornaments of lamp-worked glass, other than imitation jewelry",
     "7113": "Articles of jewelry and parts thereof, of precious metal or of metal clad with precious metal",
+    "7114": "Articles of goldsmiths' or silversmiths' wares and parts thereof, of precious metal or of metal clad with precious metal",
     "7116": "Articles of natural or cultured pearls, precious or semiprecious stones",
     "7117": "Imitation jewelry",
     "8306": "Bells, gongs and the like, nonelectric, of base metal; statuettes and other ornaments, of base metal; photograph, picture or similar frames, of base metal; mirrors of base metal",
@@ -303,9 +304,9 @@
     veg: { ornament: ["9602"], tableware: ["9602"], box: ["9602"], jewellery: ["7117"], other: ["9602"] },
     shell: ANIMAL, coral: ANIMAL, bone: ANIMAL, ivory: ANIMAL, turtle: ANIMAL,
     feather: { ornament: ["6701"], jewellery: ["7117", "6701"], other: ["6701"] },
-    leather: { bag: ["4202"], other: ["4205"], box: ["4205"], ornament: ["4205"] },
+    leather: { bag: ["4202"], other: ["4205"], box: ["4202", "4205"], ornament: ["4205"] }, // 4202 names jewelry boxes of leather
     textile: { wallhanging: ["5805", "6304"], bag: ["4202"], other: ["6304"] },
-    metal: { ornament: ["8306"], frame: ["8306"], jewellery: ["7113", "7117"] },
+    metal: { ornament: ["8306", "7114"], frame: ["8306", "7114"], jewellery: ["7113", "7117"] }, // 8306 is base metal only; silver ware is 7114
     stone: { ornament: ["6802", "6815"], tableware: ["6802"], jewellery: ["7116", "7117"], box: ["6802"], other: ["6815"] },
     ceramic: { ornament: ["6913"], tableware: ["6912", "6911"] },
     glass: { ornament: ["7018", "7013"], tableware: ["7013"], jewellery: ["7117"] },
@@ -315,7 +316,8 @@
 
   /* EU Deforestation Regulation scope for craft headings (Annex I as amended by (EU) 2026/2102).
      "in" = wood goods in the heading are covered; "out" = expressly outside; absent = not settled here. */
-  var EUDR = { "4414": "in", "4419": "in", "4420": "in", "4421": "in", "9403": "in" };
+  var EUDR = { "4414": "in", "4419": "in", "4420": "in", "4421": "in", "9401": "in", "9403": "in" }; // 9401: ex 9401 61/69/80/91 90 seats of wood, point (xx) of 2026/2102
+  var EUDR_PAPER = "articles of paper pulp, paper or paperboard (ex 48) are covered, except those made from recovered (waste and scrap) paper and, by table note 4, those made of bamboo or rattan";
   var EUDR_OUT_KINDS = { bamboo: "bamboo, rattan and similar woody materials are expressly outside", leather: "cattle hides, skins and leather (4101, 4104, 4107) were removed on 18 September 2026; finished leather goods were never listed" };
 
   /* Listing-claim rules. words: phrases matched after normalising. */
@@ -359,14 +361,14 @@
     { words: ["python", "snakeskin", "snake skin", "monitor lizard", "crocodile", "alligator"], ref: "leather", label: "reptile skin" },
     { words: ["rhino horn", "rhinoceros"], ref: "rhino", label: "rhino horn" }
   ];
-  var IMITATION_WORDS = ["faux", "imitation", "fake", "vegan", "like", "style", "look", "effect", "replica", "resin", "printed", "coloured", "colored", "colour", "color", "finish", "print", "white", "cream", "tone", "shade", "pink", "orange"];
+  var IMITATION_WORDS = ["faux", "imitation", "fake", "vegan", "like", "style", "look", "effect", "replica", "resin", "printed", "coloured", "colored", "colour", "color", "finish", "print", "white", "cream", "tone", "shade", "pink", "orange", "vegetable", "tagua"];
 
   /* Names read as domestic animals (no wildlife listing). Matching is whole-word after normalising. */
   var DOMESTIC = ["camel", "buffalo", "water buffalo", "carabao", "cattle", "cow", "ox", "bullock", "goat", "sheep", "pig", "chicken", "hen", "rooster", "duck", "goose", "turkey", "horse", "yak"];
 
   var api = {
     CHECKED: CHECKED, SOURCES: SOURCES, KINDS: KINDS, SPECIES: SPECIES, RULES: RULES, DATES: DATES,
-    ITEMS: ITEMS, HEADINGS: HEADINGS, MAP: MAP, EUDR: EUDR, EUDR_OUT_KINDS: EUDR_OUT_KINDS,
+    ITEMS: ITEMS, HEADINGS: HEADINGS, MAP: MAP, EUDR: EUDR, EUDR_PAPER: EUDR_PAPER, EUDR_OUT_KINDS: EUDR_OUT_KINDS,
     CLAIMS: CLAIMS, MATERIAL_WORDS: MATERIAL_WORDS, IMITATION_WORDS: IMITATION_WORDS, DOMESTIC: DOMESTIC
   };
   if (typeof module === "object" && module.exports) module.exports = api;
