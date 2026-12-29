@@ -1,0 +1,6 @@
+{
+  "name": "craft-export-etsy-compliance-checker",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

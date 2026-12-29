@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>Craft export &amp; Etsy compliance checker · Open MSME</title>
+  <meta name="description" content="Check a handicraft before you list or ship it from India or the Philippines: CITES and national flags for woods, shells, corals, feathers and ivory, candidate HS headings, risky listing claims and a pre-ship checklist, each with its source.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Craft export &amp; Etsy compliance checker · Open MSME">
+  <meta property="og:description" content="Material and destination questions in, flags out: CITES and national export rules, candidate HS headings, listing claims and a pre-ship checklist, each with the rule and source it came from.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">craft export check</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Craft · India &amp; Philippines</div>
+        <h1>Craft export &amp; Etsy compliance checker</h1>
+        <p class="lede">Say what the item is made of, where it is going and how you sell it. The checker flags restricted woods, shells, corals, feathers and ivory under CITES and your own country's export rules, suggests the likely HS heading, reads your listing for risky claims and builds a pre-ship checklist. Every flag shows the rule and the source it came from.</p>
+        <div class="who">
+          <span class="pill">Etsy, Amazon &amp; direct craft exporters</span>
+          <span class="pill reg">CITES CoP20 lists · DGFT · BFAR · US · EU</span>
+          <span class="pill">A pre-check, not a clearance</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <p class="disclaimer-top" role="note"><strong>This is a pre-check, not a clearance, a permit or legal advice.</strong> It only knows the species, rules and destinations listed under <a href="#data">Data used</a>, read on <span data-checked></span>. A material it does not know is reported as <em>not in this tool's data</em>, never as allowed. Items marked <em>secondary</em> or <em>unverified</em> rest on a trade summary or were not looked up: check them before you act. Nothing leaves your browser; your answers are kept only in this browser's storage.</p>
+      <p class="loadnote" id="loadnote" role="alert" hidden></p>
+
+      <div class="cols calc">
+        <form class="formcol" id="form" novalidate>
+          <section class="card">
+            <h2>1 · The shipment</h2>
+            <div class="row2">
+              <div class="field">
+                <label for="origin">Shipping from</label>
+                <select id="origin" name="origin">
+                  <option value="">Choose…</option>
+                  <option value="IN">India</option>
+                  <option value="PH">Philippines</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="dest">Shipping to</label>
+                <select id="dest" name="dest">
+                  <option value="">Choose…</option>
+                  <option value="US">United States</option>
+                  <option value="EU">European Union</option>
+                  <option value="OTHER">Another country</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" id="f-destName" hidden>
+              <label for="destName">Which country? <span class="hint">this tool holds no import rules for it</span></label>
+              <div class="inp"><input type="text" id="destName" name="destName" autocomplete="off" placeholder="e.g. Australia"></div>
+            </div>
+            <div class="field" id="f-euBuyer" hidden>
+              <label for="euBuyer">Your EU buyer is <span class="hint">sets the EU Deforestation Regulation start date</span></label>
+              <select id="euBuyer" name="euBuyer">
+                <option value="">Choose…</option>
+                <option value="large">A large or medium business</option>
+                <option value="small">A micro or small business</option>
+                <option value="unknown">I don't know</option>
+              </select>
+            </div>
+            <div class="row2">
+              <div class="field">
+                <label for="channel">Selling through</label>
+                <select id="channel" name="channel">
+                  <option value="">Choose…</option>
+                  <option value="etsy">Etsy</option>
+                  <option value="amazon">Amazon (Global Selling)</option>
+                  <option value="direct">Direct to a buyer or wholesale</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="mode">Sent by</label>
+                <select id="mode" name="mode">
+                  <option value="">Choose…</option>
+                  <option value="courier">Courier (DHL, FedEx, Aramex …)</option>
+                  <option value="post">Postal service</option>
+                  <option value="cargo">Air or sea cargo</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="leoDate">Planned ship date <span class="hint">India: the Let Export Order date. Left blank, nothing is assumed.</span></label>
+              <div class="inp"><input type="date" id="leoDate" name="leoDate"></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>2 · What it is and what it is made of</h2>
+            <div class="field">
+              <label for="item">What the item is</label>
+              <select id="item" name="item"></select>
+            </div>
+            <p class="small">Add every material, the main one first. Give the species or animal where asked — <em>sheesham</em>, <em>capiz</em>, <em>camel bone</em> — trade names and scientific names both work.</p>
+            <div id="rows"></div>
+            <button class="btn ghost" id="addrow" type="button">+ Add a material</button>
+          </section>
+
+          <section class="card">
+            <h2>3 · Your listing <span class="hint">optional</span></h2>
+            <div class="field">
+              <label for="listing">Listing title and description <span class="hint">read for risky claims</span></label>
+              <textarea id="listing" name="listing" rows="5" placeholder="Paste the title and description you will publish"></textarea>
+            </div>
+            <div class="field">
+              <label for="hsCode">HS code you plan to use <span class="hint">optional, compared with the candidates</span></label>
+              <div class="inp"><input type="text" id="hsCode" name="hsCode" inputmode="numeric" autocomplete="off" placeholder="e.g. 4420.90"></div>
+            </div>
+          </section>
+        </form>
+
+        <section class="card sticky resultcard" aria-labelledby="res-h" tabindex="0">
+          <h2 id="res-h">Result</h2>
+          <div id="result" aria-live="polite"></div>
+          <div class="btnrow">
+            <button class="btn ghost" id="print" type="button">Print / Save PDF</button>
+            <button class="btn ghost" id="clear" type="button">Clear answers</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="prose">
+        <h2>How it works</h2>
+        <p>Each material is matched against a species table built from the CITES lists in force since the 20th Conference of the Parties (5 March 2026), as copied into Commission Regulation (EU) 2026/1383, plus the Indian and Philippine export rules in <a href="#data">Data used</a>. Names are compared with case, spaces, punctuation and plural <em>s</em> removed, and the longest matching name wins, so <em>red sandalwood</em> is read as red sanders, not sandalwood; the result shows which name matched.</p>
+        <p>Flags come in four levels: <strong>Stop</strong> (banned for this route), <strong>Documents</strong> (a permit, licence or declaration is needed before shipping), <strong>Check</strong> (the tool could not confirm it) and <strong>Note</strong>. The verdict is the most serious flag. The best possible verdict is <em>no flag from this tool's data</em>, which is not a clearance.</p>
+        <p>The HS heading is a candidate at four digits, from the material and the kind of item. The national code (ITC(HS) in India, AHTN in the Philippines) and the destination's tariff line are for you and your broker to confirm.</p>
+
+        <h2>How it could mislead you, and what it does about it</h2>
+        <ul>
+          <li><strong>A species it does not know.</strong> It says <em>not in this tool's data</em> and asks you to check the current CITES list — never "allowed".</li>
+          <li><strong>One wood typed several ways.</strong> <em>Sheesham</em>, <em>shisham</em>, <em>rose-wood</em> and <em>Dalbergia sissoo</em> all match the same entry, and look-alike matches are shown.</li>
+          <li><strong>A size or weight left blank, or just on a limit.</strong> A blank is not zero: it asks. 80 mm capiz passes, 79.9 mm does not. Rosewood weights are added across rows, because the 10 kg limit is per shipment.</li>
+          <li><strong>A rule that has changed.</strong> No "under USD 800 ships duty free", no INR 10 lakh courier cap, no deforestation pack for leather or rattan, and proposed duties are marked proposed.</li>
+          <li><strong>One HS code shown as the answer.</strong> It shows candidates only, and tells you when the code you planned is not one of them.</li>
+          <li><strong>A listing that says something the materials do not.</strong> <em>Ivory</em>, <em>antique</em>, <em>cures</em>, <em>duty free</em> or <em>CITES certified</em> in your text are flagged.</li>
+        </ul>
+
+        <h2 id="data">Data used</h2>
+        <p class="small">Read on <span data-checked></span>. To change a rule, edit <code>assets/rules.js</code> and keep the source and date with it.</p>
+        <ul class="sources" id="sources"></ul>
+
+        <h2>Related Open MSME tools</h2>
+        <ul>
+          <li><a href="https://sreenivas-sadhu-prabhakara.github.io/first-export-documentation-kit/">First-Export Documentation Kit</a> — the invoice, packing list and shipping documents.</li>
+          <li><a href="https://sreenivas-sadhu-prabhakara.github.io/gi-tag-eligibility-filing-navigator/">GI Tag Eligibility &amp; Filing Navigator</a> — before you call a craft GI-tagged.</li>
+          <li><a href="https://sreenivas-sadhu-prabhakara.github.io/multi-marketplace-listing-exporter/">Multi-Marketplace Listing Exporter</a> — one listing out to several marketplaces.</li>
+        </ul>
+
+        <div class="note">A pre-check to catch the common mistakes before a listing goes up or a parcel is booked. It does not issue or replace a CITES permit, a BFAR or DGFT clearance, or a customs ruling.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/rules.js"></script>
+  <script src="assets/check.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
